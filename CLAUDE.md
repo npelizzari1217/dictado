@@ -58,17 +58,18 @@ adoptarlos: está fuera del alcance.
 ## Producción (VPS Windows)
 
 - Servicio NSSM `dictado-api` (`server\server.js`, directorio `C:\dictado`), detrás del sitio IIS `dictado`
-  (`http://localhost:3000`).
-- **Node fijo, propio de dictado:** `C:\dictado-runtime\node22\node.exe` (Node 22.23.2, zip oficial verificado con el
-  SHA-256 de `SHASUMS256.txt`). No usa el Node del sistema (`C:\Program Files\nodejs`): el 2026-12-07 ese Node se
-  actualizó y `dictado-api` quedó caído (502), porque `better-sqlite3` es un módulo nativo compilado para una versión
-  (ABI) concreta de Node.
-- **El VPS está atrasado respecto del repo** (2026-12-08): corre `master` en `f0fdcd8`, con `better-sqlite3` 9.6.0
-  instalado y 2 archivos modificados sin commitear. La 9.6.0 no trae binario para Node 24 ni compila con él (fuerza C++17;
-  el V8 de Node 24 pide C++20). El repo ya declara `better-sqlite3` 13.0.2 y `engines.node >= 24`: para alinear producción
-  hay que desplegar `master` (resolviendo antes esos 2 archivos) y pasar el servicio a un Node 24 propio.
-- **Cambiar de versión de Node:** instalar el Node nuevo en una carpeta propia, recompilar con ese Node
-  (`npm rebuild better-sqlite3` con su carpeta primera en el `PATH`), comprobar que carga
-  (`node -e "require('better-sqlite3')"`) y recién entonces apuntar el servicio
-  (`nssm set dictado-api Application <ruta>\node.exe`) y reiniciarlo. Nunca frenar el servicio antes de comprobar que el
+  (`http://localhost:3000`). `web.config` e `install-cert.ps1` viven en `C:\dictado` sin versionar.
+- **Node fijo, propio de dictado:** `C:\dictado-runtime\node24\node.exe` (Node 24.20.0, zip oficial verificado con el
+  SHA-256 de `SHASUMS256.txt`), con `better-sqlite3` 13.0.2. No usa el Node del sistema (`C:\Program Files\nodejs`): el
+  2026-12-07 ese Node se actualizó y `dictado-api` quedó caído (502), porque `better-sqlite3` es un módulo nativo compilado
+  para una versión (ABI) concreta de Node.
+- **Historia (2026-12-08):** el VPS corría `master` en `f0fdcd8` con `better-sqlite3` 9.6.0, que no soporta Node 24. Se
+  fijó primero a `C:\dictado-runtime\node22` y después se desplegó `master` (`1d7fa34`) con Node 24: copia preparada aparte
+  (`npm ci` + verificación de carga), corte de segundos, backup de `server\dictado.db*` en
+  `C:\dictado-runtime\backups\<fecha>` y el `node_modules` anterior conservado como `node_modules.prev-<fecha>` para volver
+  atrás.
+- **Cambiar de versión de Node o desplegar:** preparar en una carpeta aparte (`npm ci` con el Node nuevo primero en el
+  `PATH`), comprobar que carga (`node -e "require('better-sqlite3')"`) y recién entonces frenar el servicio, respaldar la
+  base, avanzar `C:\dictado` (`git merge --ff-only`), cambiar `node_modules`, apuntar el servicio
+  (`nssm set dictado-api Application <ruta>\node.exe`) y arrancarlo. Nunca frenar el servicio antes de comprobar que el
   módulo carga.
